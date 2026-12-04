@@ -459,28 +459,52 @@
   .wish-motto{ margin-top:14px; }
 
   /* Videokachel – reservierte freie Ecke für das (separat laufende) Teams-Video.
-     Beim Ausklappen rücken die Seiteninhalte zur Seite, sodass unten rechts ein
-     fester freier Bereich entsteht; nichts wird überdeckt. */
-  :root{ --vt-w:260px; --vt-h:166px; --vt-gutter:290px; }
-  .video-tile{ position:fixed; z-index:45; right:14px; bottom:50px; width:var(--vt-w); height:var(--vt-h);
+     Beim Ausklappen rücken die Seiteninhalte zur Seite, sodass die gewählte Ecke
+     frei wird; nichts wird überdeckt. Ecke umschaltbar + größenverstellbar. */
+  :root{ --vt-w:260px; --vt-h:166px; --vt-gap:30px; }
+  .video-tile{ position:fixed; z-index:45; width:var(--vt-w); height:var(--vt-h);
     display:flex; flex-direction:column; border:2px dashed var(--accent); border-radius:10px; box-shadow:var(--shadow);
     background:color-mix(in srgb, var(--surface) 42%, transparent); backdrop-filter:blur(1px); }
   .video-tile[hidden]{ display:none; }
+  /* Eckposition (data-corner) */
+  .video-tile[data-corner="br"]{ right:14px; bottom:50px; }
+  .video-tile[data-corner="bl"]{ left:14px;  bottom:50px; }
+  .video-tile[data-corner="tr"]{ right:14px; top:14px; }
+  .video-tile[data-corner="tl"]{ left:14px;  top:14px; }
   .vt-head{ display:flex; align-items:center; justify-content:space-between; gap:6px; padding:3px 4px 3px 8px;
     background:var(--accent); color:#fff; border-radius:7px 7px 0 0; font-size:.72rem; font-weight:600;
     user-select:none; -webkit-user-select:none; }
-  .vt-collapse{ border:none; background:none; color:#fff; font-size:1.05rem; line-height:1; cursor:pointer; padding:0 5px; }
+  .vt-ctrls{ display:flex; align-items:center; gap:7px; }
+  /* Ecken-Umschalter: 2×2-Mini-Raster */
+  .vt-corners{ display:grid; grid-template-columns:1fr 1fr; grid-template-rows:1fr 1fr; gap:2px; }
+  .vt-corners button{ width:8px; height:8px; padding:0; border:1px solid rgba(255,255,255,.7); border-radius:2px;
+    background:transparent; cursor:pointer; }
+  .vt-corners button.on{ background:#fff; border-color:#fff; }
+  .vt-collapse{ border:none; background:none; color:#fff; font-size:1.05rem; line-height:1; cursor:pointer; padding:0 3px; }
   .vt-body{ flex:1; display:flex; align-items:center; justify-content:center; pointer-events:none; }
   .vt-hint{ font-size:.7rem; color:var(--ink-soft); text-align:center; padding:6px; }
-  /* breite Fenster: rechte Spalte reservieren – Inhalt rückt nach links */
+  /* Größengriff – sitzt an der zum Inhalt zeigenden Innenecke */
+  .vt-resize{ position:absolute; width:16px; height:16px; cursor:nwse-resize; touch-action:none; z-index:2; }
+  .vt-resize::after{ content:""; position:absolute; width:9px; height:9px; }
+  .video-tile[data-corner="br"] .vt-resize{ left:2px;  top:26px; cursor:nesw-resize; }
+  .video-tile[data-corner="bl"] .vt-resize{ right:2px; top:26px; cursor:nwse-resize; }
+  .video-tile[data-corner="tr"] .vt-resize{ left:2px;  bottom:2px; cursor:nwse-resize; }
+  .video-tile[data-corner="tl"] .vt-resize{ right:2px; bottom:2px; cursor:nesw-resize; }
+  .vt-resize::after{ border-right:3px solid var(--accent); border-bottom:3px solid var(--accent); right:0; bottom:0; border-radius:0 0 4px 0; }
+  .video-tile[data-corner="br"] .vt-resize::after,
+  .video-tile[data-corner="tl"] .vt-resize::after{ transform:scaleX(-1); }
+  /* breite Fenster: Spalte auf der gewählten Seite reservieren – Inhalt rückt weg */
   @media (min-width:820px){
-    body.vt-open{ padding-right:var(--vt-gutter); }
-    body.vt-open .rolebar{ right:var(--vt-gutter); }
+    body.vt-open.vt-right{ padding-right:calc(var(--vt-w) + var(--vt-gap)); }
+    body.vt-open.vt-right .rolebar{ right:calc(var(--vt-w) + var(--vt-gap)); }
+    body.vt-open.vt-left{ padding-left:calc(var(--vt-w) + var(--vt-gap)); }
+    body.vt-open.vt-left .rolebar{ left:calc(var(--vt-w) + var(--vt-gap)); }
   }
-  /* schmale Fenster: unten andocken – Inhalt bekommt Platz nach unten, Kachel mittig unten */
+  /* schmale Fenster: oben/unten andocken, Kachel mittig; Inhalt bekommt Platz */
   @media (max-width:819px){
-    body.vt-open main{ padding-bottom:calc(var(--vt-h) + 120px); }
     body.vt-open .video-tile{ left:50%; right:auto; transform:translateX(-50%); width:min(var(--vt-w),92vw); }
+    body.vt-open.vt-bottom main{ padding-bottom:calc(var(--vt-h) + 120px); }
+    body.vt-open.vt-top main{ padding-top:calc(var(--vt-h) + 24px); }
   }
 
   /* Lizenz-Fußzeile */
@@ -768,10 +792,21 @@
   </footer>
 </main>
 
-<!-- Videokachel: reservierte freie Ecke für das separat laufende Teams-Video -->
-<div class="video-tile" id="videoTile" hidden>
-  <div class="vt-head"><span>📹 Videokachel</span><button class="vt-collapse" id="vtCollapse" title="Einklappen">–</button></div>
+<!-- Videokachel: reservierte freie Ecke (umschaltbar + größenverstellbar) für das separat laufende Teams-Video -->
+<div class="video-tile" id="videoTile" data-corner="br" hidden>
+  <div class="vt-head"><span>📹 Videokachel</span>
+    <div class="vt-ctrls">
+      <div class="vt-corners" id="vtCorners" title="Ecke wählen">
+        <button data-corner="tl" title="oben links" aria-label="Ecke oben links"></button>
+        <button data-corner="tr" title="oben rechts" aria-label="Ecke oben rechts"></button>
+        <button data-corner="bl" title="unten links" aria-label="Ecke unten links"></button>
+        <button data-corner="br" title="unten rechts" aria-label="Ecke unten rechts"></button>
+      </div>
+      <button class="vt-collapse" id="vtCollapse" title="Einklappen">–</button>
+    </div>
+  </div>
   <div class="vt-body"><span class="vt-hint">Teams-Video (verkleinert)<br>hierher legen</span></div>
+  <div class="vt-resize" id="vtResize" title="Größe ändern"></div>
 </div>
 
 <div class="rolebar" id="roleBar"></div>
@@ -2791,28 +2826,69 @@ if (ROLE === 'coachee'){
 }
 
 /* ==========================================================================
-   Videokachel – reserviert eine feste freie Ecke (unten rechts; auf schmalen
-   Fenstern unten mittig). Beim Ausklappen rücken die Seiteninhalte zur Seite
-   (body.vt-open), sodass dort das separat laufende, verkleinerte Teams-Video
-   liegen kann, ohne Inhalte zu überdecken. Rein lokal, nicht synchronisiert;
-   offen/zu pro Browser in localStorage.
+   Videokachel – reserviert eine feste freie Ecke. Beim Ausklappen rücken die
+   Seiteninhalte zur Seite (body.vt-open + vt-left/right + vt-top/bottom), sodass
+   das separat laufende, verkleinerte Teams-Video dort liegen kann, ohne Inhalte
+   zu überdecken. Ecke umschaltbar (2×2-Picker) und größenverstellbar (Griff).
+   Rein lokal, nicht synchronisiert; Zustand pro Browser in localStorage.
    ========================================================================== */
 (function videoTile(){
   const tile = $('#videoTile'); if(!tile) return;
   const KEY = 'grow:videotile';
-  function apply(open){
-    tile.hidden = !open;
-    document.body.classList.toggle('vt-open', open);
-    document.querySelectorAll('#btnVideoTile').forEach(b =>
-      b.textContent = open ? 'Videokachel einklappen' : 'Videokachel ausklappen');
-    try { localStorage.setItem(KEY, open ? '1' : '0'); } catch(e){}
-  }
-  let open=false; try { open = localStorage.getItem(KEY) === '1'; } catch(e){}
-  apply(open);
+  const CORNERS = ['tl','tr','bl','br'];
+  const st = { open:false, corner:'br', w:260, h:166 };
+  try { const s=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(s){ if(typeof s.open==='boolean') st.open=s.open;
+      if(CORNERS.includes(s.corner)) st.corner=s.corner;
+      if(+s.w) st.w=+s.w; if(+s.h) st.h=+s.h; } } catch(e){}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch(e){} };
 
-  const col = $('#vtCollapse', tile); if(col) col.addEventListener('click', ()=> apply(false));
-  // Button wird je Rolle in die Rolebar gerendert – per Delegation robust abfangen
-  document.addEventListener('click', e=>{ if(e.target.closest('#btnVideoTile')) apply(tile.hidden); });
+  function apply(){
+    tile.hidden = !st.open;
+    tile.dataset.corner = st.corner;
+    const side = st.corner[1]==='l' ? 'left' : 'right';
+    const vpos = st.corner[0]==='t' ? 'top' : 'bottom';
+    const b = document.body.classList;
+    b.toggle('vt-open', st.open);
+    b.toggle('vt-left',  side==='left');
+    b.toggle('vt-right', side==='right');
+    b.toggle('vt-top',    vpos==='top');
+    b.toggle('vt-bottom', vpos==='bottom');
+    document.documentElement.style.setProperty('--vt-w', st.w+'px');
+    document.documentElement.style.setProperty('--vt-h', st.h+'px');
+    $$('#vtCorners button', tile).forEach(bt => bt.classList.toggle('on', bt.dataset.corner===st.corner));
+    document.querySelectorAll('#btnVideoTile').forEach(x =>
+      x.textContent = st.open ? 'Videokachel einklappen' : 'Videokachel ausklappen');
+  }
+  apply();
+
+  function setOpen(open){ st.open=open; apply(); save(); }
+  function setCorner(c){ if(!CORNERS.includes(c)) return; st.corner=c; apply(); save(); }
+
+  // Ecken-Umschalter
+  $('#vtCorners', tile).addEventListener('click', e=>{
+    const bt=e.target.closest('button[data-corner]'); if(bt) setCorner(bt.dataset.corner); });
+  // Einklappen in der Kachel
+  const col = $('#vtCollapse', tile); if(col) col.addEventListener('click', ()=> setOpen(false));
+  // Rolebar-Button (je Rolle neu gerendert) per Delegation abfangen
+  document.addEventListener('click', e=>{ if(e.target.closest('#btnVideoTile')) setOpen(tile.hidden); });
+
+  // Größe verstellen – Richtung hängt von der Ecke ab (wächst zum Inhalt hin)
+  const grip = $('#vtResize', tile); let res=null;
+  grip.addEventListener('pointerdown', e=>{ e.preventDefault(); e.stopPropagation();
+    res={ x:e.clientX, y:e.clientY, w:st.w, h:st.h,
+          dx:(st.corner[1]==='l'?1:-1), dy:(st.corner[0]==='t'?1:-1) };
+    try{ grip.setPointerCapture(e.pointerId); }catch(_){}
+  });
+  grip.addEventListener('pointermove', e=>{ if(!res) return;
+    const maxW = Math.min(560, innerWidth-80), maxH = Math.round(innerHeight*0.8);
+    st.w = Math.max(180, Math.min(maxW, Math.round(res.w + res.dx*(e.clientX-res.x))));
+    st.h = Math.max(110, Math.min(maxH, Math.round(res.h + res.dy*(e.clientY-res.y))));
+    document.documentElement.style.setProperty('--vt-w', st.w+'px');
+    document.documentElement.style.setProperty('--vt-h', st.h+'px');
+  });
+  const resEnd=()=>{ if(!res) return; res=null; save(); };
+  grip.addEventListener('pointerup', resEnd); grip.addEventListener('pointercancel', resEnd);
 })();
 
 // Statusanzeige aus dem Sync-Modul
